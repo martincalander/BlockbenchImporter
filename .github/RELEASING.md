@@ -12,4 +12,6 @@ Official releases are published by the maintainer.
 
 The release workflow checks the tag, builds the UPM archive, writes a SHA-256 checksum, and creates the GitHub release. Download the result and inspect it before announcing it.
 
+The workflows were removed on 2026-11-14 while CI is off. Restore `.github/workflows/release.yml` from Git history before following this guide.
+
 Do not move a published tag. If a release is bad, publish a new patch version and explain what happened in the changelog.
