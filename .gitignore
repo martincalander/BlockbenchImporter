@@ -89,3 +89,6 @@ __pycache__/
 /.claude/
 /.claude/settings.local.json
 ### END SHAREDGITIGNORE - PROJECT RULES BELOW ###
+
+# Unity 7 MSBuild project files generated next to assembly definitions
+*.gen.props
