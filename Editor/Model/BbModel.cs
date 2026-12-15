@@ -16,7 +16,7 @@ namespace MartinCalander.BlockbenchImporter.Model
         public float[] visible_box = { 1f, 1f, 0f };
         public int[] resolution = { 16, 16 };
         public List<BbElement> elements = new List<BbElement>();
-        public List<object> outliner = new List<object>(); // Can be strings (UUIDs) or group objects
+        [NonSerialized] public List<object> outliner = new List<object>(); // Can be strings (UUIDs) or group objects
         public List<BbTexture> textures = new List<BbTexture>();
         public List<BbTextureGroup> texture_groups = new List<BbTextureGroup>();
         public List<BbAnimation> animations = new List<BbAnimation>();
@@ -106,7 +106,7 @@ namespace MartinCalander.BlockbenchImporter.Model
         public float[] uv_offset;
         public bool mirror_uv;
         public string texture_name;
-        public List<object> children = new List<object>();
+        [NonSerialized] public List<object> children = new List<object>();
         [NonSerialized] public Dictionary<string, float> vertex_weights = new Dictionary<string, float>();
         [NonSerialized] public Dictionary<string, BbFace> faces = new Dictionary<string, BbFace>();
 
@@ -121,7 +121,7 @@ namespace MartinCalander.BlockbenchImporter.Model
         public float[] uv = { 0, 0, 16, 16 }; // [u0, v0, u1, v1] in pixels
         public int texture = -1; // texture index, -1 = no texture
         public int rotation; // 0, 90, 180, 270
-        public int? tint;
+        [NonSerialized] public int? tint;
         public string cullface;
         public bool enabled = true;
     }
@@ -149,7 +149,7 @@ namespace MartinCalander.BlockbenchImporter.Model
         public bool isOpen;
         public bool locked;
         public bool visibility = true;
-        public List<object> children = new List<object>(); // Can be strings (UUIDs) or nested group objects
+        [NonSerialized] public List<object> children = new List<object>(); // Can be strings (UUIDs) or nested group objects
     }
 
     [Serializable]
