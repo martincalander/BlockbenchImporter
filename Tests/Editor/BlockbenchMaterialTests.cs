@@ -100,6 +100,23 @@ namespace MartinCalander.BlockbenchImporter.Tests
             Assert.That(material.GetInt(property), Is.EqualTo((int)expected));
         }
 
+        [TestCase(BlockbenchMaterialMode.Lit, "emissive", true)]
+        [TestCase(BlockbenchMaterialMode.Lit, "default", false)]
+        [TestCase(BlockbenchMaterialMode.Unlit, "emissive", false)]
+        public void EmissiveTexturesGlowOnlyInLitMaterials(BlockbenchMaterialMode mode, string renderMode, bool glows)
+        {
+            MaterialBuilder builder = Builder(new BbTexture { source = DataUri(Color.white), render_mode = renderMode },
+                new BlockbenchImporterSettings { materialMode = mode });
+            Texture2D texture = builder.BuildTextures()[0];
+            Material material = builder.BuildMaterials()[0];
+            if (glows && !material.HasProperty("_EmissionMap"))
+                Assert.Ignore("The active Lit shader has no emission map: " + material.shader.name);
+
+            Assert.That(material.IsKeywordEnabled("_EMISSION"), Is.EqualTo(glows));
+            if (glows)
+                Assert.That(material.GetTexture("_EmissionMap"), Is.SameAs(texture));
+        }
+
         [Test]
         public void GeneratedMarkerMaterialRetainsItsColor()
         {

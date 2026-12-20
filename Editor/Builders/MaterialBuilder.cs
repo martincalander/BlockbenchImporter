@@ -421,6 +421,12 @@ namespace MartinCalander.BlockbenchImporter.Builders
                 // Configure material based on render pipeline
                 ConfigureMaterial(material, needsAlphaClip, cullMode);
 
+                // Blockbench draws emissive textures at full brightness. Lit shaders with an emission
+                // map (URP Lit, Standard) reproduce that; Unlit output is already unshaded.
+                if (settings.materialMode == BlockbenchMaterialMode.Lit && texDef.render_mode == "emissive" &&
+                    material.HasProperty("_EmissionMap"))
+                    SetEmission(material, texture, Color.white);
+
                 return material;
             }
             catch

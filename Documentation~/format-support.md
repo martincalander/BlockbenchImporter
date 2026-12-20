@@ -28,6 +28,7 @@ The importer is written for Blockbench project format 5. It also accepts older f
 | Marker colors | Simple generated materials | Yes |
 | Unknown plugin elements | Transform and Console warning | Preserved |
 | Texture meshes and splines | Transform and Console warning | Preserved; no mesh yet |
+| Emissive texture render mode | Emission map on Lit materials | URP and Standard Lit; Unlit is already full brightness |
 | PBR material texture groups | Lit material with normal, metallic, smoothness, and emission maps | URP and built-in; Lit mode |
 | Animated textures (flipbooks) | First frame in materials; playback component | Yes; frame blending is not reproduced |
 | Molang or other expressions | Warning; value becomes zero | Never executed |

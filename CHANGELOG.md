@@ -28,10 +28,13 @@ Changes are listed here by release. Versions follow [Semantic Versioning](https:
 - Combine PBR material texture groups into one Lit material with normal, metallic-smoothness, and emission maps for URP and the built-in pipeline. Height maps become normal maps, Bedrock normal maps are flipped, and constant MER values apply when no MER texture exists.
 - Added `BlockbenchImporter.OnPostBlockbenchImport` for deterministic scripted customization of generated roots and sub-assets during import.
 - Added a Package Manager sample demonstrating opt-in post-import component, material, and sub-asset customization.
+- Give Lit materials an emission map for textures whose Blockbench render mode is emissive, so they stay at full brightness in URP and with the Standard shader.
 - Added coverage for two consecutive Play sessions with domain reload disabled, including billboard camera changes and stable model reimports, and documented the package's lifecycle behavior.
 
 ### Fixed
 
+- Reimport models automatically when the active render pipeline changes, including per-quality-level pipelines, so generated materials always use matching shaders.
+- Skip animation tracks for hidden or non-exported nodes that are left out on purpose without a Console warning. Tracks for truly unknown nodes are reported as import warnings that name the animation.
 - Preserve the first incoming and last outgoing position or scale value at duplicate keyframe times, including separate interpolation modes. Equal-time keys retain their file order when sorting.
 - Generate mesh tangents when a material uses a normal map, including normal maps converted from height textures. Unlit meshes retain their smaller vertex layout.
 - Reject rotation baking above 100,000 samples per track or 1,000,000 per clip with an actionable error, before excessive allocation. Large snapping values no longer overflow the sampling rate.

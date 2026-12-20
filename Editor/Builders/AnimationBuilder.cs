@@ -29,6 +29,11 @@ namespace MartinCalander.BlockbenchImporter.Builders
         public IReadOnlyList<BlockbenchAnimationEvents.Effect> EffectEvents => effects;
 
         /// <summary>
+        /// Node UUIDs left out of the hierarchy on purpose. Their tracks are skipped without a warning.
+        /// </summary>
+        internal ICollection<string> ExcludedNodes { get; set; }
+
+        /// <summary>
         /// Create an animation builder.
         /// </summary>
         /// <param name="model">The parsed Blockbench model</param>
@@ -192,7 +197,9 @@ namespace MartinCalander.BlockbenchImporter.Builders
                 }
                 if (!uuidToPath.TryGetValue(pair.Key, out string path))
                 {
-                    Debug.LogWarning($"Animation references unknown node UUID: {pair.Key}");
+                    if (ExcludedNodes == null || !ExcludedNodes.Contains(pair.Key))
+                        model.warnings.Add("Animation '" + (anim.name ?? anim.uuid) +
+                                           "' references unknown node UUID " + pair.Key + "; its track was skipped.");
                     continue;
                 }
                 var target = new AnimationTarget { path = path, animator = pair.Value };

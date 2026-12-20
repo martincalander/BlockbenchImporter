@@ -2,7 +2,7 @@
 
 ## The model is pink
 
-Unity cannot find the shader used by the generated material. Check **Material Mode** and reimport the `.bbmodel`. If you changed render pipelines after importing it, reimport once the new pipeline is ready.
+Unity cannot find the shader used by the generated material. Check **Material Mode** and reimport the `.bbmodel`. Models reimport on their own when the active render pipeline changes; if the new pipeline's shaders were not ready yet, reimport once they are.
 
 ## The scale is wrong
 

@@ -18,12 +18,18 @@ namespace MartinCalander.BlockbenchImporter.Builders
         private readonly Dictionary<string, Transform> uuidToTransform = new Dictionary<string, Transform>();
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly List<string> warnings = new List<string>();
+        private readonly HashSet<string> excludedUuids = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, BuiltElement> builtElements = new Dictionary<string, BuiltElement>();
 
         public Dictionary<string, string> UuidToPath => uuidToPath;
         public Dictionary<string, Transform> UuidToTransform => uuidToTransform;
         public List<Mesh> BuiltMeshes => meshes;
         public List<string> Warnings => warnings;
+
+        /// <summary>
+        /// UUIDs of groups and elements left out by the hidden or export settings, including their descendants.
+        /// </summary>
+        internal HashSet<string> ExcludedUuids => excludedUuids;
 
         public HierarchyBuilder(BbModel model, BlockbenchImporterSettings settings, MaterialBuilder materials)
         {
@@ -66,8 +72,13 @@ namespace MartinCalander.BlockbenchImporter.Builders
             HashSet<string> siblingNames)
         {
             BbGroup group = node.group;
-            if (group == null || (!settings.includeNonExportedElements && !group.export)) return;
-            if (!settings.includeHiddenElements && !group.visibility) return;
+            if (group == null) return;
+            if ((!settings.includeNonExportedElements && !group.export) ||
+                (!settings.includeHiddenElements && !group.visibility))
+            {
+                Exclude(node);
+                return;
+            }
 
             string name = UniqueName(group.name, siblingNames);
             var gameObject = new GameObject(name);
@@ -81,12 +92,31 @@ namespace MartinCalander.BlockbenchImporter.Builders
             BuildChildren(node.children, gameObject.transform, path, origin);
         }
 
+        private void Exclude(OutlinerNode node)
+        {
+            var pending = new Stack<OutlinerNode>();
+            pending.Push(node);
+            while (pending.Count != 0)
+            {
+                OutlinerNode current = pending.Pop();
+                if (!string.IsNullOrEmpty(current.uuid))
+                    excludedUuids.Add(current.uuid);
+                foreach (OutlinerNode child in current.children)
+                    pending.Push(child);
+            }
+        }
+
         private void BuildElement(OutlinerNode node, Transform parent, string parentPath, Vector3 parentOrigin,
             HashSet<string> siblingNames)
         {
             BbElement element = node.element;
-            if (element == null || (!settings.includeNonExportedElements && !element.export)) return;
-            if (!settings.includeHiddenElements && !element.visibility) return;
+            if (element == null) return;
+            if ((!settings.includeNonExportedElements && !element.export) ||
+                (!settings.includeHiddenElements && !element.visibility))
+            {
+                Exclude(node);
+                return;
+            }
 
             string name = UniqueName(element.name, siblingNames);
             var gameObject = new GameObject(name);

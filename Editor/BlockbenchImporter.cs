@@ -12,7 +12,7 @@ using UnityEngine.Serialization;
 
 namespace MartinCalander.BlockbenchImporter
 {
-    [ScriptedImporter(24, "bbmodel")]
+    [ScriptedImporter(25, "bbmodel")]
     public sealed class BlockbenchImporter : ScriptedImporter
     {
         [FormerlySerializedAs("unitsPerPixel")]
@@ -113,6 +113,8 @@ namespace MartinCalander.BlockbenchImporter
                 };
 
                 RegisterTextureDependencies(context, model);
+                // Generated materials pick their shaders from the active render pipeline.
+                context.DependsOnCustomDependency(BlockbenchRenderPipelineDependency.Name);
 
                 materials = new MaterialBuilder(model, context.assetPath, settings);
                 materials.BuildTextures();
@@ -143,8 +145,11 @@ namespace MartinCalander.BlockbenchImporter
                 if (settings.importAnimations && model.animations.Count != 0)
                 {
                     var animationBuilder = new AnimationBuilder(model, hierarchy.UuidToPath,
-                        hierarchy.UuidToTransform, settings);
+                        hierarchy.UuidToTransform, settings) { ExcludedNodes = hierarchy.ExcludedUuids };
+                    int warningCount = model.warnings.Count;
                     clips = animationBuilder.BuildAnimationClips();
+                    for (int index = warningCount; index < model.warnings.Count; index++)
+                        context.LogImportWarning(model.warnings[index]);
                     foreach (AnimationClip clip in clips)
                         Add(context, identifiers, "animation_" + clip.name, clip);
                     if (animationBuilder.EffectEvents.Count != 0)
