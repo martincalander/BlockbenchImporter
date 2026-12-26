@@ -57,6 +57,15 @@ namespace MartinCalander.BlockbenchImporter.Builders
         }
 
         private bool IsJavaFormat => model.meta?.model_format == "java_block";
+        private bool SupportsAnimatedTextures
+        {
+            get
+            {
+                string format = model.meta?.model_format;
+                return format != "modded_entity" && format != "skin" && format != "optifine_entity" &&
+                       format != "optifine_part";
+            }
+        }
         private bool IsBedrockFormat => model.meta?.model_format?.Contains("bedrock") == true;
 
         /// <summary>
@@ -76,7 +85,7 @@ namespace MartinCalander.BlockbenchImporter.Builders
                 {
                     builtTextures[i] = texture;
                     texDef.unityTexture = texture;
-                    if (TryCreateFlipbook(texDef, texture.width, texture.height, IsJavaFormat, out var flipbook))
+                    if (SupportsAnimatedTextures && TryCreateFlipbook(texDef, texture.width, texture.height, IsJavaFormat, out var flipbook))
                     {
                         textureFlipbooks[i] = flipbook;
                         if (texDef.frame_interpolate)
@@ -415,8 +424,7 @@ namespace MartinCalander.BlockbenchImporter.Builders
                 // Determine if we need alpha clipping
                 bool needsAlphaClip = settings.alphaMode == BlockbenchAlphaMode.Cutout ||
                                       (settings.alphaMode == BlockbenchAlphaMode.Auto && HasTransparency(texture));
-                CullMode cullMode = texDef.render_sides == "back" ? CullMode.Front :
-                    texDef.render_sides == "double" || texDef.render_sides == "auto" ? CullMode.Off : CullMode.Back;
+                CullMode cullMode = GetCullMode(texDef);
 
                 // Configure material based on render pipeline
                 ConfigureMaterial(material, needsAlphaClip, cullMode);
@@ -736,24 +744,23 @@ namespace MartinCalander.BlockbenchImporter.Builders
         public bool IsDoubleSidedTexture(int textureIndex)
         {
             if (textureIndex < 0 || textureIndex >= model.textures.Count) return false;
-            string sides = model.textures[textureIndex].render_sides;
-            return sides == "double" || sides == "auto";
+            return GetCullMode(model.textures[textureIndex]) == CullMode.Off;
         }
 
-        private string SanitizeName(string name)
+        // Blockbench draws both sides of "auto" textures, except in Java block projects, where Minecraft shows the front.
+        private CullMode GetCullMode(BbTexture texture)
         {
-            if (string.IsNullOrEmpty(name))
-                return "Unnamed";
-
-            // Remove invalid characters
-            char[] invalid = System.IO.Path.GetInvalidFileNameChars();
-            foreach (char c in invalid)
+            switch (texture.render_sides)
             {
-                name = name.Replace(c, '_');
+                case "back": return CullMode.Front;
+                case "double": return CullMode.Off;
+                case "auto": return IsJavaFormat ? CullMode.Back : CullMode.Off;
+                default: return CullMode.Back;
             }
-
-            return name;
         }
+
+        private static string SanitizeName(string name) =>
+            string.IsNullOrEmpty(name) ? "Unnamed" : BlockbenchImporter.ReplaceInvalidCharacters(name);
     }
 
     /// <summary>

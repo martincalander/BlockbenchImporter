@@ -74,7 +74,7 @@ namespace MartinCalander.BlockbenchImporter.Builders
             BbGroup group = node.group;
             if (group == null) return;
             if ((!settings.includeNonExportedElements && !group.export) ||
-                (!settings.includeHiddenElements && !group.visibility))
+                (!settings.includeHiddenElements && !group.visibility && !HasVisibleElement(node)))
             {
                 Exclude(node);
                 return;
@@ -90,6 +90,20 @@ namespace MartinCalander.BlockbenchImporter.Builders
             string path = CombinePath(parentPath, name);
             Register(group.uuid, path, gameObject.transform);
             BuildChildren(node.children, gameObject.transform, path, origin);
+        }
+
+        // Blockbench draws an element by its own visibility, so a visible one keeps its hidden groups.
+        private bool HasVisibleElement(OutlinerNode node)
+        {
+            foreach (OutlinerNode child in node.children)
+            {
+                bool exported = child.isGroup ? child.group == null || child.group.export
+                    : child.element == null || child.element.export;
+                if (!exported && !settings.includeNonExportedElements) continue;
+                if (child.isGroup ? HasVisibleElement(child) : child.element != null && child.element.visibility)
+                    return true;
+            }
+            return false;
         }
 
         private void Exclude(OutlinerNode node)

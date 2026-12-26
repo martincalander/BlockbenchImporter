@@ -12,7 +12,7 @@ using UnityEngine.Serialization;
 
 namespace MartinCalander.BlockbenchImporter
 {
-    [ScriptedImporter(25, "bbmodel")]
+    [ScriptedImporter(26, "bbmodel")]
     public sealed class BlockbenchImporter : ScriptedImporter
     {
         [FormerlySerializedAs("unitsPerPixel")]
@@ -282,8 +282,20 @@ namespace MartinCalander.BlockbenchImporter
         internal static string Sanitize(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return "unnamed";
-            foreach (char invalid in Path.GetInvalidFileNameChars()) value = value.Replace(invalid, '_');
-            return value.Trim().Replace('/', '_');
+            return ReplaceInvalidCharacters(value).Trim();
+        }
+
+        /// <summary>
+        /// Replaces the characters that Windows does not allow in file names. Path.GetInvalidFileNameChars differs
+        /// between operating systems, which would give the same model different asset identifiers on each of them.
+        /// </summary>
+        internal static string ReplaceInvalidCharacters(string value)
+        {
+            char[] characters = value.ToCharArray();
+            for (int index = 0; index < characters.Length; index++)
+                if (characters[index] < ' ' || "\"<>|:*?\\/".IndexOf(characters[index]) >= 0)
+                    characters[index] = '_';
+            return new string(characters);
         }
     }
 

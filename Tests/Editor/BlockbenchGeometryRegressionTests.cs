@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
+using MartinCalander.BlockbenchImporter.Builders;
 using MartinCalander.BlockbenchImporter.MeshBuilders;
 using MartinCalander.BlockbenchImporter.Model;
+using MartinCalander.BlockbenchImporter.Parsing;
 using MartinCalander.BlockbenchImporter.Utils;
 using NUnit.Framework;
 using UnityEditor;
@@ -13,6 +15,34 @@ namespace MartinCalander.BlockbenchImporter.Tests
 {
     public sealed class BlockbenchGeometryRegressionTests
     {
+        [Test]
+        public void HiddenGroupKeepsItsVisibleElements()
+        {
+            BbModel model = BbModelParser.Parse(@"{
+              ""elements"":[
+                {""name"":""shown"",""type"":""cube"",""uuid"":""shown"",""faces"":{""north"":{}}},
+                {""name"":""hidden"",""type"":""cube"",""uuid"":""hidden"",""visibility"":false,""faces"":{""north"":{}}}],
+              ""groups"":[{""name"":""outer"",""uuid"":""outer"",""visibility"":false},{""name"":""empty"",""uuid"":""empty"",""visibility"":false}],
+              ""outliner"":[{""uuid"":""outer"",""children"":[""shown"",{""uuid"":""empty"",""children"":[""hidden""]}]}]
+            }");
+            var settings = new BlockbenchImporterSettings { importScale = 1f };
+            var materials = new MaterialBuilder(model, "Assets/Hidden.bbmodel", settings);
+            var hierarchy = new HierarchyBuilder(model, settings, materials);
+            GameObject root = hierarchy.BuildHierarchy();
+            try
+            {
+                Assert.That(root.transform.Find("outer/shown"), Is.Not.Null);
+                Assert.That(root.GetComponentsInChildren<Transform>().Length, Is.EqualTo(3));
+                Assert.That(hierarchy.ExcludedUuids, Is.EquivalentTo(new[] { "empty", "hidden" }));
+            }
+            finally
+            {
+                foreach (Mesh mesh in hierarchy.BuiltMeshes) Object.DestroyImmediate(mesh);
+                foreach (Material material in materials.GetAllMaterials()) Object.DestroyImmediate(material);
+                Object.DestroyImmediate(root);
+            }
+        }
+
         [Test]
         public void LargeDegeneratePolygonStillRunsTheTriangulationFallback()
         {

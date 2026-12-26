@@ -27,6 +27,11 @@
     "url": "https://martincalander.com",
     "email": "martin.calander@gmail.com"
   },
+  "dependencies": {
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.physics": "1.0.0"
+  },
   "samples": [
     {
       "displayName": "Post-Import Customization",

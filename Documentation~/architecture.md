@@ -52,7 +52,7 @@ Please do not work around one model by weakening those rules.
 
 ## Play mode lifecycle
 
-The importer has no mutable static session state or global event subscriptions. Its static face names, cube corner indices, and marker colors are fixed lookup data. Parsing, texture and material caches, hierarchy maps, and animation builders belong to each import.
+Imports have no mutable static session state. The static face names, cube corner indices, and marker colors are fixed lookup data. `BlockbenchRenderPipelineDependency` is the one Editor-wide exception: it watches for render pipeline changes so that affected models reimport. Parsing, texture and material caches, hierarchy maps, and animation builders belong to each import.
 
 `OnPostBlockbenchImport` belongs to the importer instance. Register it idempotently from `OnPreprocessAsset`, as shown in the user guide, because Unity can reuse importer instances. Custom callbacks should avoid capturing scene objects or keeping global session state.
 

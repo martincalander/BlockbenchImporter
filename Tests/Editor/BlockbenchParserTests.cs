@@ -25,6 +25,21 @@ namespace MartinCalander.BlockbenchImporter.Tests
           ""animations"":[{""name"":""move"",""length"":1,""snapping"":20,""animators"":{""group-id"":{""name"":""root"",""type"":""bone"",""rotation_global"":true,""quaternion_interpolation"":true,""keyframes"":[{""channel"":""position"",""time"":0,""interpolation"":""bezier"",""bezier_left_time"":[-0.1,-0.1,-0.1],""bezier_right_time"":[0.1,0.1,0.1],""data_points"":[{""x"":""1"",""y"":""2"",""z"":""3""}]}]}}}]
         }";
 
+        // Blockbench saves a UV size for each texture, but only some formats use it.
+        [TestCase("java_block", "", 16)]
+        [TestCase("bedrock", "", 16)]
+        [TestCase("bedrock", "attachable", 64)]
+        [TestCase("free", "", 64)]
+        public void TextureUvSizeFollowsTheProjectFormat(string format, string ruleset, int expected)
+        {
+            BbModel model = BbModelParser.Parse("{\"meta\":{\"format_version\":\"5.0\",\"model_format\":\"" + format +
+                "\"},\"multi_file_ruleset\":\"" + ruleset + "\",\"resolution\":{\"width\":16,\"height\":16}," +
+                "\"textures\":[{\"name\":\"texture\",\"uv_width\":64,\"uv_height\":64}]}");
+
+            Assert.That(model.textures[0].uv_width, Is.EqualTo(expected));
+            Assert.That(model.textures[0].uv_height, Is.EqualTo(expected));
+        }
+
         [TestCase(" ")]
         [TestCase("{")]
         [TestCase("[1")]

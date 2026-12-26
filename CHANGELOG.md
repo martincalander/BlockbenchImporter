@@ -6,6 +6,8 @@ Changes are listed here by release. Versions follow [Semantic Versioning](https:
 
 ### Changed
 
+- Show only the front of faces in Java block models whose textures use automatic render sides, as Blockbench and Minecraft do. Set a texture's render sides to double in Blockbench to keep both.
+- Replace the same characters in generated names on every operating system, so a model has the same asset identifiers everywhere. On macOS and Linux, names that contain `"`, `<`, `>`, `|`, `:`, `*`, `?`, or a backslash change once, and references to those generated assets need to be assigned again.
 - Build sampled rotation curves in bulk and skip held time before and after their keys, reducing import work and clip size for sparse animations.
 - Use 16-bit index buffers for small meshes, avoid temporary arrays when merging meshes, and collect rest-pose metadata once for each animation build.
 - Parse ordinary JSON strings without temporary character buffers and remove redundant triangulation loop counters.
@@ -33,6 +35,15 @@ Changes are listed here by release. Versions follow [Semantic Versioning](https:
 
 ### Fixed
 
+- Import armatures saved by Blockbench 5. Their bones and meshes are nested in the outliner like groups, and the importer turned them into empty groups without skinning.
+- Sort the corners of mesh quads around their outline as Blockbench does, so faces no longer cross themselves. Quads are also split along the same diagonal as in Blockbench.
+- Use the project's UV size for Java block, Bedrock, modded entity, and skin projects. The size saved with each texture applies only to formats that support it. Formats without animated textures no longer create flipbooks.
+- Give flat cubes the same small thickness as Blockbench, so their two sides do not flicker, and keep cubes with a negative size inside out.
+- Keep visible elements inside a hidden group. The group is still skipped when nothing in it is visible.
+- Read the position of locators and null objects from older project files.
+- Keep the file order of effects that share a time.
+- Stop warning about supported armature bone and null object tracks, report expressions once for each track, and explain why a skin with a built-in player model has no geometry.
+- Declare the Unity animation, physics, and image conversion modules that the package uses.
 - Reimport models automatically when the active render pipeline changes, including per-quality-level pipelines, so generated materials always use matching shaders.
 - Skip animation tracks for hidden or non-exported nodes that are left out on purpose without a Console warning. Tracks for truly unknown nodes are reported as import warnings that name the animation.
 - Preserve the first incoming and last outgoing position or scale value at duplicate keyframe times, including separate interpolation modes. Equal-time keys retain their file order when sorting.

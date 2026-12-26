@@ -118,10 +118,43 @@ namespace MartinCalander.BlockbenchImporter.Parsing
             }
 
             ApplyDefaultTextures(model, root);
+            ApplyProjectUvSize(model, root);
             ConvertLegacyAnimationAxes(model);
             model.BuildLookupTables();
             Validate(model);
+            string skinModel = GetString(root, "skin_model");
+            if (!string.IsNullOrEmpty(skinModel) && model.elements.Count == 0)
+                model.warnings.Add("This skin uses Blockbench's built-in player model '" + skinModel +
+                                   "', whose geometry is not stored in the file. Convert the project to another format in Blockbench to import it.");
             return model;
+        }
+
+        /// <summary>
+        /// Blockbench measures UVs in project units and uses a texture's own UV size only in some formats,
+        /// although it saves that size in every file.
+        /// </summary>
+        private static void ApplyProjectUvSize(BbModel model, Dictionary<string, object> root)
+        {
+            switch (model.meta?.model_format)
+            {
+                case "bedrock":
+                    // Multi-file projects, such as attachables, keep a UV size for each texture.
+                    if (!string.IsNullOrEmpty(GetString(root, "multi_file_ruleset"))) return;
+                    break;
+                case "java_block":
+                case "bedrock_old":
+                case "bedrock_block":
+                case "modded_entity":
+                case "skin":
+                    break;
+                default:
+                    return;
+            }
+            foreach (BbTexture texture in model.textures)
+            {
+                texture.uv_width = model.resolution[0];
+                texture.uv_height = model.resolution[1];
+            }
         }
 
         private static void Validate(BbModel model)
@@ -146,14 +179,14 @@ namespace MartinCalander.BlockbenchImporter.Parsing
             {
                 BbAnimator animator = pair.Value;
                 // Effect tracks become animation events; other non-transform tracks have no Unity equivalent.
-                if (animator.type != "bone" && animator.type != "effect")
+                if (animator.type != "bone" && animator.type != "armature_bone" && animator.type != "null_object" &&
+                    animator.type != "effect")
                     model.warnings.Add("Animation '" + animation.name + "' contains '" + animator.type +
                                        "' tracks. Only transform tracks produce Unity curves.");
-                foreach (BbKeyframe keyframe in animator.keyframes)
-                foreach (BbDataPoint point in keyframe.data_points)
-                    if (!IsNumeric(point.x) || !IsNumeric(point.y) || !IsNumeric(point.z))
-                        model.warnings.Add("Animation '" + animation.name + "' contains a Molang/expression value on '" +
-                                           animator.name + "'. Unity clips require baked numeric values; it resolves to zero.");
+                if (animator.keyframes.Exists(keyframe => keyframe.data_points.Exists(point =>
+                        !IsNumeric(point.x) || !IsNumeric(point.y) || !IsNumeric(point.z))))
+                    model.warnings.Add("Animation '" + animation.name + "' contains Molang/expression values on '" +
+                                       animator.name + "'. Unity clips require baked numeric values; each expression resolves to zero.");
             }
         }
 
@@ -265,6 +298,11 @@ namespace MartinCalander.BlockbenchImporter.Parsing
                 mirror_uv = GetBool(dict, "mirror_uv"),
                 texture_name = GetString(dict, "texture_name")
             };
+
+            // Older files store the position of these point elements in "from".
+            if ((element.type == "locator" || element.type == "null_object") && element.position == null &&
+                dict.ContainsKey("from"))
+                element.position = element.from;
 
             if (dict.TryGetValue("children", out var elementChildren) && elementChildren is List<object> childList)
                 element.children = childList;
@@ -550,31 +588,22 @@ namespace MartinCalander.BlockbenchImporter.Parsing
                 {
                     // This is an element reference
                     if (model.elementsByUuid.TryGetValue(uuid, out var element))
-                    {
-                        if (!ancestors.Add(uuid))
-                            throw new FormatException("Cyclic child reference to element '" + uuid + "'.");
-                        if (!referenced.Add(uuid))
-                        {
-                            ancestors.Remove(uuid);
-                            model.warnings.Add("Duplicate outliner reference to element '" + uuid + "' was ignored.");
-                            continue;
-                        }
-                        var node = new OutlinerNode
-                        {
-                            isGroup = false,
-                            uuid = uuid,
-                            element = element
-                        };
-                        if (element.children != null && element.children.Count != 0)
-                            BuildHierarchyRecursive(element.children, model, node.children, referenced, ancestors, depth + 1);
-                        ancestors.Remove(uuid);
-                        result.Add(node);
-                    }
+                        AddElementNode(element, element.children, model, result, referenced, ancestors, depth);
                 }
                 else if (item is Dictionary<string, object> groupDict)
                 {
-                    // This is a group definition inline in outliner
+                    groupDict.TryGetValue("children", out var childrenObj);
                     var groupUuid = GetString(groupDict, "uuid");
+                    // Blockbench writes every node that can have children this way, including armatures and their bones.
+                    if (!string.IsNullOrEmpty(groupUuid) && !model.groupsByUuid.ContainsKey(groupUuid) &&
+                        model.elementsByUuid.TryGetValue(groupUuid, out var container))
+                    {
+                        AddElementNode(container, childrenObj as List<object> ?? container.children, model, result,
+                            referenced, ancestors, depth);
+                        continue;
+                    }
+
+                    // This is a group definition inline in outliner
                     if (!string.IsNullOrEmpty(groupUuid) && !referenced.Add(groupUuid))
                     {
                         model.warnings.Add("Duplicate outliner reference to group '" + groupUuid + "' was ignored.");
@@ -592,7 +621,7 @@ namespace MartinCalander.BlockbenchImporter.Parsing
                     };
 
                     // Recursively process children
-                    if (groupDict.TryGetValue("children", out var childrenObj) && childrenObj is List<object> children)
+                    if (childrenObj is List<object> children)
                     {
                         BuildHierarchyRecursive(children, model, node.children, referenced, ancestors, depth + 1);
                     }
@@ -600,6 +629,25 @@ namespace MartinCalander.BlockbenchImporter.Parsing
                     result.Add(node);
                 }
             }
+        }
+
+        private static void AddElementNode(BbElement element, List<object> children, BbModel model,
+            List<OutlinerNode> result, HashSet<string> referenced, HashSet<string> ancestors, int depth)
+        {
+            if (!ancestors.Add(element.uuid))
+                throw new FormatException("Cyclic child reference to element '" + element.uuid + "'.");
+            if (referenced.Add(element.uuid))
+            {
+                var node = new OutlinerNode { isGroup = false, uuid = element.uuid, element = element };
+                if (children != null && children.Count != 0)
+                    BuildHierarchyRecursive(children, model, node.children, referenced, ancestors, depth + 1);
+                result.Add(node);
+            }
+            else
+            {
+                model.warnings.Add("Duplicate outliner reference to element '" + element.uuid + "' was ignored.");
+            }
+            ancestors.Remove(element.uuid);
         }
 
         #region Helper Methods

@@ -13,6 +13,7 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
     {
         private static readonly string[] FaceNames = { "north", "south", "east", "west", "up", "down" };
         private static readonly int[][] FaceCornerIndices = CreateFaceCornerIndices();
+        private static readonly bool[] FaceWindingReversed = CreateFaceWindings();
 
         /// <summary>
         /// Build a mesh from a Blockbench cube element.
@@ -33,16 +34,20 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
                 return result;
             }
 
-            // Blockbench stretches the inflated half-size around the cube center.
+            // Blockbench stretches the inflated half-size around the cube center. The half-size keeps its sign:
+            // a negative size turns the cube inside out, which models use for outlines.
             var adjustedFrom = new float[3];
             var adjustedTo = new float[3];
             for (int axis = 0; axis < 3; axis++)
             {
                 float center = (element.from[axis] + element.to[axis]) * 0.5f;
-                float halfSize = Mathf.Abs(element.to[axis] - element.from[axis]) * 0.5f;
+                float halfSize = (element.to[axis] - element.from[axis]) * 0.5f;
                 float stretch = element.stretch != null && element.stretch.Length > axis ? element.stretch[axis] : 1f;
                 adjustedFrom[axis] = center - (halfSize + element.inflate) * stretch;
                 adjustedTo[axis] = center + (halfSize + element.inflate) * stretch;
+                // Blockbench gives flat cubes this thickness, so their two sides do not share one plane.
+                if (adjustedFrom[axis] == adjustedTo[axis])
+                    adjustedTo[axis] += 0.001f;
             }
             Vector3 from = new Vector3(-adjustedFrom[0], adjustedFrom[1], adjustedFrom[2]);
             Vector3 to = new Vector3(-adjustedTo[0], adjustedTo[1], adjustedTo[2]);
@@ -57,17 +62,16 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
             // HierarchyBuilder bakes the import scale into the generated mesh.
             Vector3 min = Vector3.Min(localMin, localMax);
             Vector3 max = Vector3.Max(localMin, localMax);
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if (adjustedFrom[axis] <= adjustedTo[axis]) continue;
+                float swap = min[axis];
+                min[axis] = max[axis];
+                max[axis] = swap;
+            }
 
             // Build 8 corners of the cube (in Blockbench pixel units, centered on origin)
-            Vector3[] corners = new Vector3[8];
-            corners[0] = new Vector3(min.x, min.y, min.z);
-            corners[1] = new Vector3(max.x, min.y, min.z);
-            corners[2] = new Vector3(max.x, max.y, min.z);
-            corners[3] = new Vector3(min.x, max.y, min.z);
-            corners[4] = new Vector3(min.x, min.y, max.z);
-            corners[5] = new Vector3(max.x, min.y, max.z);
-            corners[6] = new Vector3(max.x, max.y, max.z);
-            corners[7] = new Vector3(min.x, max.y, max.z);
+            Vector3[] corners = CreateCorners(min, max);
 
             // Collect vertices, normals, UVs per texture
             int vertexCapacity = Mathf.Min(element.faces.Count, FaceNames.Length) * 4;
@@ -140,8 +144,7 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
                     uvsList.Add(baseUvs[rotatedIndex]);
                 }
 
-                bool reverse = Vector3.Dot(Vector3.Cross(verticesList[baseVertex + 1] - verticesList[baseVertex],
-                    verticesList[baseVertex + 2] - verticesList[baseVertex]), normal) < 0f;
+                bool reverse = FaceWindingReversed[faceIndex];
                 AddQuad(tris, baseVertex, reverse);
                 if (generateBackfaces && isDoubleSidedTexture != null && isDoubleSidedTexture(textureIndex))
                     AddQuad(tris, baseVertex, !reverse);
@@ -185,6 +188,30 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
             for (int index = 0; index < FaceNames.Length; index++)
                 indices[index] = CoordinateConverter.GetFaceCornerIndices(FaceNames[index]);
             return indices;
+        }
+
+        private static bool[] CreateFaceWindings()
+        {
+            Vector3[] corners = CreateCorners(Vector3.zero, Vector3.one);
+            var reversed = new bool[FaceNames.Length];
+            for (int index = 0; index < FaceNames.Length; index++)
+            {
+                int[] face = FaceCornerIndices[index];
+                reversed[index] = Vector3.Dot(Vector3.Cross(corners[face[1]] - corners[face[0]],
+                    corners[face[2]] - corners[face[0]]), CoordinateConverter.GetFaceNormal(FaceNames[index])) < 0f;
+            }
+            return reversed;
+        }
+
+        private static Vector3[] CreateCorners(Vector3 min, Vector3 max)
+        {
+            return new[]
+            {
+                new Vector3(min.x, min.y, min.z), new Vector3(max.x, min.y, min.z),
+                new Vector3(max.x, max.y, min.z), new Vector3(min.x, max.y, min.z),
+                new Vector3(min.x, min.y, max.z), new Vector3(max.x, min.y, max.z),
+                new Vector3(max.x, max.y, max.z), new Vector3(min.x, max.y, max.z)
+            };
         }
 
         private static void AddQuad(List<int> triangles, int start, bool reverse)

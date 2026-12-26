@@ -257,8 +257,8 @@ namespace MartinCalander.BlockbenchImporter.Builders
                 }
                 if (events.Count != 0)
                 {
-                    events.Sort((left, right) => left.time.CompareTo(right.time));
-                    AnimationUtility.SetAnimationEvents(clip, events.ToArray());
+                    // OrderBy keeps the file order of effects that share a time.
+                    AnimationUtility.SetAnimationEvents(clip, events.OrderBy(item => item.time).ToArray());
                 }
                 var clipSettings = AnimationUtility.GetAnimationClipSettings(clip);
                 clipSettings.loopTime = anim.loop == "loop";
@@ -730,19 +730,8 @@ namespace MartinCalander.BlockbenchImporter.Builders
         private static float ReadAxis(float[] values, int axis, float defaultValue = 0f) =>
             values != null && axis >= 0 && axis < values.Length ? values[axis] : defaultValue;
 
-        private string SanitizeName(string name)
-        {
-            if (string.IsNullOrEmpty(name))
-                return "Animation";
-
-            char[] invalid = System.IO.Path.GetInvalidFileNameChars();
-            foreach (char c in invalid)
-            {
-                name = name.Replace(c, '_');
-            }
-
-            return name;
-        }
+        private static string SanitizeName(string name) =>
+            string.IsNullOrEmpty(name) ? "Animation" : BlockbenchImporter.ReplaceInvalidCharacters(name);
     }
 
     /// <summary>

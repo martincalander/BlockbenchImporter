@@ -40,7 +40,7 @@ namespace MartinCalander.BlockbenchImporter.Tests
             {""name"":""bone b"",""type"":""armature_bone"",""uuid"":""bone_b"",""origin"":[0,0,0],""rotation"":[0,0,0],""children"":[],""vertex_weights"":{""b"":1,""c"":0.75}},
             {""name"":""triangle"",""type"":""mesh"",""uuid"":""mesh0001"",""origin"":[0,0,0],""vertices"":{""a"":[0,0,0],""b"":[1,0,0],""c"":[0,1,0]},""faces"":{""face"":{""vertices"":[""a"",""b"",""c""],""uv"":{""a"":[0,0],""b"":[1,0],""c"":[0,1]},""texture"":0}}}
           ],
-          ""outliner"":[""armature""],
+          ""outliner"":[{""uuid"":""armature"",""isOpen"":true,""children"":[{""uuid"":""bone_a"",""isOpen"":false,""children"":[]},{""uuid"":""bone_b"",""isOpen"":false,""children"":[]},""mesh0001""]}],
           ""textures"":[{""name"":""orange"",""id"":""0"",""uuid"":""texture"",""width"":16,""height"":16,""uv_width"":16,""uv_height"":16,""source"":""data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAK0lEQVR4AeyTsQkAAAzCgsf2/w8svcGhi4KrQzDy4KQiTAegDMrgNPr/wQIAAP//u+MxzwAAAAZJREFUAwDd+iZhI2QuxgAAAABJRU5ErkJggg==""}]
         }";
 

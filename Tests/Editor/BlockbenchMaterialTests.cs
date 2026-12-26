@@ -85,13 +85,15 @@ namespace MartinCalander.BlockbenchImporter.Tests
             Assert.That(material.mainTexture, Is.SameAs(imported));
         }
 
-        [TestCase("front", CullMode.Back)]
-        [TestCase("back", CullMode.Front)]
-        [TestCase("double", CullMode.Off)]
-        [TestCase("auto", CullMode.Off)]
-        public void GeneratedUnlitMaterialPreservesTextureSides(string sides, CullMode expected)
+        [TestCase("front", "free", CullMode.Back)]
+        [TestCase("back", "free", CullMode.Front)]
+        [TestCase("double", "java_block", CullMode.Off)]
+        [TestCase("auto", "free", CullMode.Off)]
+        [TestCase("auto", "java_block", CullMode.Back)]
+        public void GeneratedUnlitMaterialPreservesTextureSides(string sides, string format, CullMode expected)
         {
-            MaterialBuilder builder = Builder(new BbTexture { source = DataUri(Color.white), render_sides = sides });
+            MaterialBuilder builder = Builder(new BbTexture { source = DataUri(Color.white), render_sides = sides },
+                format: format);
             builder.BuildTextures();
             Material material = builder.BuildMaterials()[0];
             string property = material.HasProperty("_Cull") ? "_Cull" : "_CullMode";
@@ -191,9 +193,9 @@ namespace MartinCalander.BlockbenchImporter.Tests
             AssertColor(Render(material, true)[8 * 16 + 8], forward);
         }
 
-        private MaterialBuilder Builder(BbTexture texture, BlockbenchImporterSettings settings = null)
+        private MaterialBuilder Builder(BbTexture texture, BlockbenchImporterSettings settings = null, string format = "free")
         {
-            var model = new BbModel();
+            var model = new BbModel { meta = new BbMeta { model_format = format } };
             if (texture != null)
             {
                 texture.name = "TestTexture";

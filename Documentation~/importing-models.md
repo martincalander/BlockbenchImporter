@@ -17,7 +17,7 @@ Select the `.bbmodel` in the Project window. Change a setting, then press **Appl
 ### Geometry
 
 - **Import Scale** sets the number of Unity units generated for each Blockbench model unit. The default `0.0625` means sixteen Blockbench units equal one Unity unit, matching Blockbench's default 3D export convention. The scale is baked into generated transforms, meshes, colliders, skinning, and position animation while the prefab root remains at `(1, 1, 1)`. Import Scale must be finite; NaN and infinity are rejected.
-- **Include Hidden Elements** includes things hidden in the Blockbench editor.
+- **Include Hidden Elements** includes things hidden in the Blockbench editor. Visible elements inside a hidden group are always imported, as Blockbench still shows them.
 - **Include Non Exported Elements** includes things with export turned off.
 - **Import Bounding Boxes As Colliders** turns supported bounding boxes into `BoxCollider` components.
 
@@ -50,6 +50,8 @@ A Blockbench texture group marked as a material combines a color texture with op
 Generated maps are stored as texture sub-assets beside the originals. Normal, height, and MER textures are imported as linear data and do not get their own materials unless a face uses them directly. In Unlit mode, or with HDRP, the material uses only the color texture and the importer warns.
 
 Automatic alpha detection includes isolated transparent pixels. Built-in pipeline materials use the package's Unlit or Lit shader to preserve marker colors, cutout, and front, back, or double-sided rendering. URP uses its native shaders.
+
+A texture whose render sides are set to automatic shows both sides of its faces, except in Java block models, which show only the front as in Minecraft. Set the texture to double in Blockbench to show both.
 
 ### Animation
 

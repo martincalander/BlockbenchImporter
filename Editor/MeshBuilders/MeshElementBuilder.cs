@@ -101,13 +101,16 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
 
                 if (faceVerts.Count < 3)
                     continue;
+                if (faceVerts.Count == 4)
+                    SortQuad(faceVerts, faceUvs, faceVertexIds);
 
                 // A reflection reverses the cross product's orientation. Negate
                 // it to preserve the source face's outward-facing normal.
                 Vector3 normal = -CalculateFaceNormal(faceVerts);
 
                 // Triangulate the face
-                EarClipTriangulate(faceVerts, normal, triangles, projectedPoints, faceIndices);
+                if (!TrySplitQuad(faceVerts, normal, triangles))
+                    EarClipTriangulate(faceVerts, normal, triangles, projectedPoints, faceIndices);
                 EnsureWindingMatchesNormal(triangles, faceVerts, normal);
 
                 if (!trianglesByTexture.TryGetValue(submeshKey, out List<int> submeshTriangles))
@@ -167,6 +170,61 @@ namespace MartinCalander.BlockbenchImporter.MeshBuilders
             result.mesh = mesh;
             result.sourceVertexIds = sourceVertexIds.ToArray();
             return result;
+        }
+
+        /// <summary>
+        /// Blockbench stores the corners of a quad in any order and sorts them around the outline when it
+        /// draws the face. This follows its MeshFace.getSortedVertices.
+        /// </summary>
+        private static void SortQuad(List<Vector3> vertices, List<Vector2> uvs, List<string> ids)
+        {
+            if (AreOnOppositeSides(vertices[1], vertices[2], vertices[0], vertices[3]))
+            {
+                Reorder(vertices);
+                Reorder(uvs);
+                Reorder(ids);
+            }
+            else if (AreOnOppositeSides(vertices[0], vertices[1], vertices[2], vertices[3]))
+            {
+                vertices.Reverse(1, 2);
+                uvs.Reverse(1, 2);
+                ids.Reverse(1, 2);
+            }
+
+            void Reorder<T>(List<T> values)
+            {
+                T third = values[2];
+                values.RemoveAt(2);
+                values.Insert(0, third);
+            }
+        }
+
+        private static bool AreOnOppositeSides(Vector3 lineStart, Vector3 lineEnd, Vector3 first, Vector3 second)
+        {
+            Vector3 line = lineEnd - lineStart;
+            float lengthSquared = line.sqrMagnitude;
+            if (lengthSquared <= 0f)
+                return false;
+            Vector3 closest = lineStart + line * (Vector3.Dot(first - lineStart, line) / lengthSquared);
+            return Vector3.Dot(closest - first, second - lineEnd) > 0f;
+        }
+
+        /// <summary>
+        /// Split a quad along the same diagonal as Blockbench, which matters when its corners are not coplanar.
+        /// A concave quad that this diagonal would leave keeps the general triangulation.
+        /// </summary>
+        private static bool TrySplitQuad(List<Vector3> vertices, Vector3 normal, List<int> triangles)
+        {
+            if (vertices.Count != 4)
+                return false;
+            Vector3 diagonal = vertices[2] - vertices[0];
+            // The reflected corners run against the outward normal.
+            if (Vector3.Dot(Vector3.Cross(vertices[1] - vertices[0], diagonal), normal) >= 0f ||
+                Vector3.Dot(Vector3.Cross(diagonal, vertices[3] - vertices[0]), normal) >= 0f)
+                return false;
+            triangles.Clear();
+            triangles.AddRange(new[] { 0, 2, 1, 0, 3, 2 });
+            return true;
         }
 
         /// <summary>

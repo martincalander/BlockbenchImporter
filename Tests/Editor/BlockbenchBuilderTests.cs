@@ -8,7 +8,6 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace MartinCalander.BlockbenchImporter.Tests
@@ -152,6 +151,12 @@ namespace MartinCalander.BlockbenchImporter.Tests
             }
         }
 
+        [Test]
+        public void GeneratedNamesReplaceTheSameCharactersOnEveryOperatingSystem()
+        {
+            Assert.That(BlockbenchImporter.Sanitize(" mod:block/a<b>c\"d|e*f?g\\h\u0001 "), Is.EqualTo("mod_block_a_b_c_d_e_f_g_h_"));
+        }
+
         [TestCase("empty")]
         [TestCase("unsupported")]
         [TestCase("missing-target")]
@@ -172,11 +177,9 @@ namespace MartinCalander.BlockbenchImporter.Tests
             {
                 var builder = CreateAnimationBuilder(model);
                 for (int import = 0; import < 2; import++)
-                {
-                    if (kind == "missing-target")
-                        LogAssert.Expect(LogType.Warning, "Animation references unknown node UUID: missing");
                     Assert.That(builder.BuildAnimationClips(), Is.Empty);
-                }
+                if (kind == "missing-target")
+                    Assert.That(model.warnings, Has.Some.Contains(name).And.Some.Contains("unknown node UUID missing"));
                 Assert.That(Resources.FindObjectsOfTypeAll<AnimationClip>()
                     .Where(clip => !existing.Contains(clip) && clip.name == name), Is.Empty,
                     "Skipped animations must not leave unregistered native clips behind.");
